@@ -1,0 +1,12 @@
+{
+  "name":"ULTIMATE ZONE",
+  "short_name":"ULTIMATE ZONE",
+  "description":"3D Single Player Survival Shooter",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "orientation":"landscape",
+  "background_color":"#080d16",
+  "theme_color":"#080d16",
+  "icons":[]
+}

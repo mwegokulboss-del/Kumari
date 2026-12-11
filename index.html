@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080d16">
+<meta name="description" content="ULTIMATE ZONE - 3D Single Player Survival Shooter">
+<title>ULTIMATE ZONE</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="game"></div>
+<div id="menu" class="screen">
+  <div class="menu-card">
+    <div class="brand">ULTIMATE <span>ZONE</span></div>
+    <p class="tag">SURVIVE • EXPLORE • CONQUER</p>
+    <p class="description">STAGE 2 — 3D PLAYER TRAINING</p>
+    <button id="start" class="main-btn">ENTER TRAINING ZONE</button>
+    <p class="hint">Single Player • Mobile + PWA</p>
+  </div>
+</div>
+<div id="hud" class="hidden">
+  <div class="hud-top"><strong>ULTIMATE ZONE</strong><span id="camLabel">THIRD PERSON</span></div>
+  <div class="controls">
+    <div id="joystick"><div id="stick"></div></div>
+    <div class="right-controls">
+      <button id="cameraBtn">CAMERA</button>
+      <button id="jumpBtn">JUMP</button>
+    </div>
+  </div>
+  <div class="help">LEFT JOYSTICK: MOVE • DRAG RIGHT SIDE: LOOK • CAMERA: CHANGE VIEW</div>
+  <button id="backBtn">EXIT</button>
+</div>
+<div id="notice"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
