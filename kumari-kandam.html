@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>குமரிக் கண்டம்</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b4f6c;font-family:"Noto Sans Tamil",sans-serif;color:#fff;touch-action:none;user-select:none}
+canvas{display:block}
+#hud{position:fixed;top:8px;left:10px;right:10px;font-size:14px;text-shadow:0 1px 3px #000;pointer-events:none}
+.b{position:fixed;right:18px;width:76px;height:76px;border-radius:50%;border:3px solid #fff;color:#fff;font:700 14px inherit}
+#fire{bottom:30px;background:#c1121f}#skill{bottom:122px;background:#6a4c93}
+#menu{position:fixed;inset:0;background:#06384ef2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
+#menu button{width:min(320px,90%);padding:14px;border:0;border-radius:10px;background:#f2c14e;color:#12232e;font:700 16px inherit}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"></div>
+<button class="b" id="fire">சுடு</button>
+<button class="b" id="skill">திறன்</button>
+<div id="menu">
+<h1 id="title">குமரிக் கண்டம்</h1>
+<p id="msg">கடல் உயர்கிறது. கடைசி வீரராக உயிர் பிழையுங்கள்.<br>இடப்பக்கம் இழுத்து நகருங்கள். கணினியில்: WASD, Space, E.</p>
+<button data-h="0">சிலம்பம் வீரன் (சுழல் தாக்குதல்)</button>
+<button data-h="1">வேட்டைக்காரி (மூன்று அம்பு)</button>
+<button data-h="2">மீனவன் (நீரில் பாதுகாப்பு)</button>
+</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),$=id=>document.getElementById(id);
+const M=800,rnd=(a,b)=>a+Math.random()*(b-a),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+let W,H,P,bots,shots,items,R,t,run=false,keys={},joy=null,firing=false;
+function size(){W=c.width=innerWidth;H=c.height=innerHeight}size();onresize=size;
+function zone(o){if(dist(o,{x:M,y:M})<170)return'குறிஞ்சி';const a=Math.atan2(o.y-M,o.x-M);
+ return a<-Math.PI/2?'முல்லை':a<0?'மருதம்':a<Math.PI/2?'நெய்தல்':'பாலை'}
+function spot(){const a=rnd(0,6.28),r=Math.sqrt(Math.random())*700;return{x:M+Math.cos(a)*r,y:M+Math.sin(a)*r}}
+function man(col){return{...spot(),hp:100,ammo:30,cd:0,col,dx:1,dy:0,safe:0,sk:0}}
+function start(h){P=man('#fff');P.h=h;bots=Array.from({length:11},()=>man('#e63946'));
+ shots=[];items=Array.from({length:35},(_,i)=>({...spot(),med:i%2}));R=780;t=0;run=true;$('menu').style.display='none'}
+function shoot(o,ang){shots.push({x:o.x,y:o.y,vx:Math.cos(ang)*420,vy:Math.sin(ang)*420,o,life:zone(o)=='குறிஞ்சி'?1.1:.75})}
+function nearest(o,list,max){let best=null;for(const e of list){const d=dist(o,e),lim=zone(e)=='முல்லை'?max*.6:max;if(e!==o&&e.hp>0&&d<lim&&(!best||d<dist(o,best)))best=e}return best}
+function move(o,mx,my,sp,dt){const z=zone(o);sp*=z=='பாலை'?.75:z=='நெய்தல்'?1.2:1;
+ if(mx||my){o.dx=mx;o.dy=my}o.x+=mx*sp*dt;o.y+=my*sp*dt}
+function skill(){if(!run||P.sk>0)return;P.sk=10;
+ if(P.h==0)bots.forEach(b=>{if(dist(P,b)<110)b.hp-=50});
+ if(P.h==1){const e=nearest(P,bots,450),a=e?Math.atan2(e.y-P.y,e.x-P.x):Math.atan2(P.dy,P.dx);[-.2,0,.2].forEach(d=>shoot(P,a+d))}
+ if(P.h==2)P.safe=5}
+function update(dt){t+=dt;R=Math.max(110,780-t*4);
+ let mx=(keys.KeyD?1:0)-(keys.KeyA?1:0),my=(keys.KeyS?1:0)-(keys.KeyW?1:0);
+ if(joy){mx=(joy.x-joy.sx)/50;my=(joy.y-joy.sy)/50}
+ const l=Math.max(1,Math.hypot(mx,my));move(P,mx/l,my/l,150,dt);
+ P.sk-=dt;
+ if((firing||keys.Space)&&P.cd<=0&&P.ammo>0){const e=nearest(P,bots,380);shoot(P,e?Math.atan2(e.y-P.y,e.x-P.x):Math.atan2(P.dy,P.dx));P.ammo--;P.cd=.28}
+ for(const b of bots){if(b.hp<=0)continue;const e=nearest(b,[P,...bots],260);let tx=M,ty=M;
+  if(dist(b,{x:M,y:M})<R-50){if(e){tx=e.x;ty=e.y}else{if(!b.goal||dist(b,b.goal)<20)b.goal=spot();tx=b.goal.x;ty=b.goal.y}}
+  const d=Math.hypot(tx-b.x,ty-b.y)||1,keep=e&&dist(b,e)<130&&dist(b,{x:M,y:M})<R-50;
+  if(!keep)move(b,(tx-b.x)/d,(ty-b.y)/d,95,dt);
+  if(e&&b.cd<=0){shoot(b,Math.atan2(e.y-b.y,e.x-b.x)+rnd(-.2,.2));b.cd=rnd(.8,1.4)}}
+ for(const o of [P,...bots]){if(o.hp<=0)continue;o.cd-=dt;o.safe-=dt;
+  if(dist(o,{x:M,y:M})>R&&o.safe<=0)o.hp-=9*dt;
+  if(zone(o)=='மருதம்')o.hp=Math.min(100,o.hp+1.5*dt);
+  items=items.filter(i=>{if(dist(o,i)>20)return true;if(i.med)o.hp=Math.min(100,o.hp+30);else o.ammo+=15;return false})}
+ for(const s of shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
+  for(const o of [P,...bots])if(o!==s.o&&o.hp>0&&dist(s,o)<15){o.hp-=14;s.life=0;break}}
+ shots=shots.filter(s=>s.life>0);
+ const left=bots.filter(b=>b.hp>0).length;
+ if(P.hp<=0||!left){run=false;$('title').textContent=P.hp>0?'வெற்றி! 🏆':'நீங்கள் வீழ்ந்தீர்கள்';
+  $('msg').textContent=P.hp>0?'தீவில் கடைசி வீரர் நீங்களே.':'மீதமிருந்த எதிரிகள்: '+left;$('menu').style.display='flex'}
+ $('hud').textContent=`❤ ${Math.max(0,Math.ceil(P.hp))}  | அம்பு ${P.ammo}  | எதிரிகள் ${left}  | ${zone(P)}${dist(P,{x:M,y:M})>R?' ⚠ நீரில்!':''}`;
+ $('skill').textContent=P.sk>0?Math.ceil(P.sk):'திறன்'}
+function circle(X,Y,r,col,a=0,b=6.2832){x.fillStyle=col;x.beginPath();x.moveTo(X,Y);x.arc(X,Y,r,a,b);x.fill()}
+function draw(){x.fillStyle='#0b4f6c';x.fillRect(0,0,W,H);if(!P)return;x.save();x.translate(W/2-P.x,H/2-P.y);
+ x.save();x.beginPath();x.arc(M,M,R,0,6.2832);x.clip();const p=Math.PI;
+ circle(M,M,800,'#2d6a4f',-p,-p/2);circle(M,M,800,'#90a955',-p/2,0);circle(M,M,800,'#e9d8a6',0,p/2);circle(M,M,800,'#bc6c25',p/2,p);
+ circle(M,M,170,'#6c584c');x.restore();
+ items.forEach(i=>{x.fillStyle=i.med?'#fff':'#ffd60a';x.fillRect(i.x-6,i.y-6,12,12);if(i.med){x.fillStyle='#d00';x.fillRect(i.x-2,i.y-5,4,10);x.fillRect(i.x-5,i.y-2,10,4)}});
+ for(const o of [P,...bots]){if(o.hp<=0)continue;circle(o.x,o.y,13,o.col);circle(o.x+o.dx*13,o.y+o.dy*13,5,'#222');
+  x.fillStyle='#000';x.fillRect(o.x-16,o.y-24,32,5);x.fillStyle='#4ade80';x.fillRect(o.x-16,o.y-24,.32*o.hp,5)}
+ shots.forEach(s=>circle(s.x,s.y,4,'#111'));x.restore()}
+let last=0;function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(run)update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>start(+b.dataset.h));
+onkeydown=e=>{keys[e.code]=1;if(e.code=='KeyE')skill()};onkeyup=e=>keys[e.code]=0;
+c.onpointerdown=e=>{if(e.clientX<W*.65)joy={id:e.pointerId,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY}};
+onpointermove=e=>{if(joy&&e.pointerId==joy.id){joy.x=e.clientX;joy.y=e.clientY}};
+const end=e=>{if(joy&&e.pointerId==joy.id)joy=null};addEventListener('pointerup',end);addEventListener('pointercancel',end);
+$('fire').onpointerdown=e=>{firing=true;$('fire').setPointerCapture(e.pointerId)};
+$('fire').onpointerup=$('fire').onpointercancel=()=>firing=false;
+$('skill').onpointerdown=skill;
+</script>
+</body>
+</html>
